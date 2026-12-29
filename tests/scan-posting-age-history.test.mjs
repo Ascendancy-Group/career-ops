@@ -23,6 +23,11 @@ import {
 import { SCAN_HISTORY_COLUMNS } from '../lib/scan-history-columns.mjs';
 import { localToday } from '../lib/local-today.mjs';
 
+// True when the text contains `expected` as a whole URL token, compared exactly.
+function containsExactUrl(text, expected) {
+  return String(text).split(/[\s|<>"'`()\[\],]+/).some((token) => token === expected);
+}
+
 console.log('\nscan.mjs — the posting-age filter reads the dates scan-history already holds');
 
 const DAY = 86_400_000;
@@ -161,7 +166,7 @@ function scanLane({ portals, historyRows = [] }) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     const pipelineFile = join(dir, 'data', 'pipeline.md');
-    const pending = existsSync(pipelineFile) && readFileSync(pipelineFile, 'utf-8').includes(URL_8748);
+    const pending = existsSync(pipelineFile) && containsExactUrl(readFileSync(pipelineFile, 'utf-8'), URL_8748);
     const history = readFileSync(join(dir, 'data', 'scan-history.tsv'), 'utf-8');
     return { out, pending, added: history.split('\n').some((l) => l.startsWith(`${URL_8748}\t`) && l.split('\t')[5] === 'added') };
   } finally {

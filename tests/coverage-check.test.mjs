@@ -5,6 +5,20 @@ import { join } from 'path';
 import { pass, fail, rmSync } from './helpers.mjs';
 import { atsFromUrl, careersUrlFor, companyKey, findTrackedEntry, diagnose, appendMiss, loadDatasets } from '../coverage-check.mjs';
 
+// True when the text names a URL on the same host as `board` whose path is the board path or below it.
+function mentionsBoard(text, board) {
+  const want = new URL(board);
+  const base = want.pathname.replace(/\/+$/, '');
+  return (String(text).match(/https?:\/\/[^\s|<>"'`()\[\],]+/g) || []).some((candidate) => {
+    try {
+      const got = new URL(candidate);
+      return got.hostname === want.hostname && (got.pathname === base || got.pathname.startsWith(base + '/'));
+    } catch {
+      return false;
+    }
+  });
+}
+
 console.log('\ncoverage-check.mjs — coverage-miss diagnosis');
 
 const check = (ok, msg) => (ok ? pass(msg) : fail(msg));
@@ -103,7 +117,7 @@ check(!diagnose({ url: 'https://job-boards.greenhouse.io/coinbase/jobs/9', compa
 // Matched by name, but the posting lives on another board: say so, and point the fix at that board
 const moved = diagnose({ url: 'https://jobs.ashbyhq.com/coinbase/9', company: 'Coinbase', title: 'Senior Rust Engineer', location: '' }, ctx());
 check(moved.evidence.includes('posting is on ashby:coinbase, entry reads greenhouse:coinbase'), 'name-only match: evidence names both boards');
-check(moved.gap === 'tracked-not-seen' && moved.fix.includes('https://jobs.ashbyhq.com/coinbase'), 'name-only match: the fix points at the posting\'s board');
+check(moved.gap === 'tracked-not-seen' && mentionsBoard(moved.fix, 'https://jobs.ashbyhq.com/coinbase'), 'name-only match: the fix points at the posting\'s board');
 
 // Corporate careers_url + explicit ATS api: URL (35+ shipped portals.example.yml entries)
 const apiPinnedEntries = [

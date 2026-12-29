@@ -19,6 +19,11 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { pass, fail, ROOT, NODE, rmSync } from './helpers.mjs';
 
+// True when the text contains `expected` as a whole URL token, compared exactly.
+function containsExactUrl(text, expected) {
+  return String(text).split(/[\s|<>"'`()\[\],]+/).some((token) => token === expected);
+}
+
 console.log('\nverify-pipeline: Check 19 surfaces verify-tracker-url-match.mjs mismatches');
 
 const HEADER = '| # | Date | Company | Role | Score | Status | PDF | Report | Notes | URL |\n|---|------|---------|------|-------|--------|-----|--------|-------|-----|\n';
@@ -49,7 +54,7 @@ try {
     const f = fixture(ROW_URL, OTHER_URL);
     const { out, status } = runVp(f);
     const line = out.split('\n').find(l => l.includes(MISMATCH_TEXT));
-    if (line && line.startsWith('❌') && line.includes('#1') && line.includes(ROW_URL) && line.includes(OTHER_URL) && line.includes('001-acme-2026-12-01.md')) {
+    if (line && line.startsWith('❌') && line.includes('#1') && containsExactUrl(line, ROW_URL) && containsExactUrl(line, OTHER_URL) && line.includes('001-acme-2026-12-01.md')) {
       pass('a row whose URL names a different employer posting than its report header is reported as an error, with both URLs and the report file');
     } else {
       fail(`expected a ❌ Check 19 line naming #1, both URLs and the report file, got:\n${out.split('\n').filter(l => /url|posting|#1/i.test(l)).join('\n')}`);

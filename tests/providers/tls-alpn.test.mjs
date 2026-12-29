@@ -556,8 +556,8 @@ test('through a trusted proxy, Workday and Rippling hosts still get the browser-
     await new Promise((r) => target.close(r));
   }
 
-  assert.ok(destinations.includes('acme.wd3.myworkdayjobs.com:443'), 'the Workday request went through the proxy');
-  assert.ok(destinations.includes('jobs.example.com:443'), 'the other request went through the proxy');
+  assert.ok(destinations.some((d) => d === 'acme.wd3.myworkdayjobs.com:443'), 'the Workday request went through the proxy');
+  assert.ok(destinations.some((d) => d === 'jobs.example.com:443'), 'the other request went through the proxy');
 
   for (const servername of ['acme.wd3.myworkdayjobs.com', 'ats.rippling.com']) {
     // On the wire: the hello offers h2 first, as BROWSER_LIKE_TLS does.

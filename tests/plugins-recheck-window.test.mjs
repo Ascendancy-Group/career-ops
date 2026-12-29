@@ -18,6 +18,11 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { collectSeenUrls, appendToPipeline } from '../scan.mjs';
 
+// True when the text contains `expected` as a whole URL token, compared exactly.
+function containsExactUrl(text, expected) {
+  return String(text).split(/[\s|<>"'`()\[\],]+/).some((token) => token === expected);
+}
+
 const DONE = 'https://jobs.example.com/acme/1';
 const PENDING = 'https://jobs.example.com/acme/2';
 const sources = {
@@ -82,7 +87,7 @@ async function gateAndWriter(historyRows) {
     });
     // The writer is handed the posting whatever the gate said, to read its own verdict.
     await appendToPipeline([job], { pipelinePath, scanHistoryPath, historyPolicy: { ...POLICY, today: DAY } });
-    const written = readFileSync(pipelinePath, 'utf-8').split('\n').filter((l) => l.includes(DONE)).length > 1;
+    const written = readFileSync(pipelinePath, 'utf-8').split('\n').filter((l) => containsExactUrl(l, DONE)).length > 1;
     return { admitted: jobs.length === 1, written };
   } finally {
     rmSync(dir, { recursive: true, force: true });
